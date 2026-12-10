@@ -1,0 +1,1299 @@
+<!DOCTYPE html>
+<html lang="th" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="google-site-verification" content="Y6EX9RTxQInfM8_0vOOSlwrQ07f4g2aC6z8JriZi3TM" />
+    <meta name="description" content="เว็บรวมเครื่องมือช่วยชีวิตประจำวัน ครบ จบ ในหน้าเดียว ทั้งตัวหารค่าอาหาร/ค่าทริป ตัวจับเวลาโฟกัส Pomodoro ตัวสร้าง QR Code พร้อมเพย์/Wi-Fi และตัวแปลงหน่วย/คำนวณส่วนลด">
+    <title>เครื่องมือช่วยชีวิตประจำวัน | All-in-One Utility Hub</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Prompt & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- QRCode.js CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Prompt', 'Inter', 'sans-serif'],
+                        mono: ['Inter', 'monospace'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom scrollbar & smooth transitions */
+        body {
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+        .tab-active {
+            background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
+            color: white;
+            box-shadow: 0 4px 14px 0 rgba(79, 70, 229, 0.35);
+        }
+        /* Hide number input arrows for cleaner UI */
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+        /* Circular Progress SVG transition */
+        .progress-ring__circle {
+            transition: stroke-dashoffset 0.35s;
+            transform: rotate(-90deg);
+            transform-origin: 50% 50%;
+        }
+        #qrcode img, #qrcode canvas {
+            margin: 0 auto;
+            border-radius: 0.75rem;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col selection:bg-indigo-500 selection:text-white">
+
+    <!-- Toast Notification Container (Replaces alert) -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Header -->
+    <header class="sticky top-0 z-30 backdrop-blur-md bg-white/80 dark:bg-slate-900/80 border-b border-slate-200 dark:border-slate-800">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 to-emerald-500 flex items-center justify-center text-white shadow-md">
+                    <i data-lucide="sparkles" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg sm:text-xl tracking-tight leading-none text-slate-900 dark:text-white">
+                        เครื่องมือช่วยชีวิตประจำวัน
+                    </h1>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">All-in-One Utility Hub • ครบ จบ ในหน้าเดียว</p>
+                </div>
+            </div>
+
+            <!-- Dark/Light Mode Toggle -->
+            <button id="theme-toggle" onclick="toggleTheme()" aria-label="สลับโหมดสี" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-all flex items-center gap-2 text-sm font-medium">
+                <i id="theme-icon-sun" data-lucide="sun" class="w-4 h-4 hidden dark:block text-amber-400"></i>
+                <i id="theme-icon-moon" data-lucide="moon" class="w-4 h-4 block dark:hidden text-indigo-600"></i>
+                <span class="hidden sm:inline" id="theme-label">โหมดมืด</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+        <!-- Navigation Tabs -->
+        <nav aria-label="เลือกเครื่องมือ" class="grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-3 mb-6 sm:mb-8">
+            <button onclick="switchTab('bill')" id="tab-bill" class="tab-btn tab-active flex items-center justify-center sm:justify-start gap-2.5 p-3.5 rounded-2xl font-medium text-sm sm:text-base transition-all border border-transparent">
+                <i data-lucide="receipt" class="w-5 h-5 shrink-0"></i>
+                <span>หารค่าใช้จ่าย</span>
+            </button>
+            <button onclick="switchTab('focus')" id="tab-focus" class="tab-btn bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800 flex items-center justify-center sm:justify-start gap-2.5 p-3.5 rounded-2xl font-medium text-sm sm:text-base transition-all">
+                <i data-lucide="timer" class="w-5 h-5 shrink-0 text-emerald-500"></i>
+                <span>จับเวลาโฟกัส</span>
+            </button>
+            <button onclick="switchTab('qr')" id="tab-qr" class="tab-btn bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800 flex items-center justify-center sm:justify-start gap-2.5 p-3.5 rounded-2xl font-medium text-sm sm:text-base transition-all">
+                <i data-lucide="qr-code" class="w-5 h-5 shrink-0 text-indigo-500"></i>
+                <span>สร้าง QR Code</span>
+            </button>
+            <button onclick="switchTab('calc')" id="tab-calc" class="tab-btn bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800 flex items-center justify-center sm:justify-start gap-2.5 p-3.5 rounded-2xl font-medium text-sm sm:text-base transition-all">
+                <i data-lucide="calculator" class="w-5 h-5 shrink-0 text-amber-500"></i>
+                <span>แปลงหน่วย & ลด%</span>
+            </button>
+        </nav>
+
+        <!-- ========================================================= -->
+        <!-- TOOL 1: BILL SPLITTER (ตัวคำนวณหารค่าใช้จ่ายกลุ่ม)          -->
+        <!-- ========================================================= -->
+        <section id="panel-bill" class="tool-panel space-y-6">
+            <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-7 shadow-sm border border-slate-200/80 dark:border-slate-800">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-100 dark:border-slate-800">
+                    <div>
+                        <h2 class="text-xl font-bold flex items-center gap-2 text-slate-900 dark:text-white">
+                            <span class="p-1.5 rounded-lg bg-indigo-100 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400">
+                                <i data-lucide="users" class="w-5 h-5"></i>
+                            </span>
+                            ตัวคำนวณหารค่าอาหาร & ค่าทริป
+                        </h2>
+                        <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">คำนวณได้ทั้งแบบหารเท่ากัน หรือแยกรายการตามที่แต่ละคนสั่ง พร้อมรวม VAT/Service Charge อัตโนมัติ</p>
+                    </div>
+
+                    <!-- Mode Switcher -->
+                    <div class="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-slate-800 self-start">
+                        <button onclick="setBillMode('equal')" id="bill-mode-equal" class="px-3.5 py-2 rounded-lg text-sm font-medium bg-white dark:bg-slate-700 text-indigo-600 dark:text-white shadow-sm transition-all">
+                            หารเท่ากัน
+                        </button>
+                        <button onclick="setBillMode('itemized')" id="bill-mode-itemized" class="px-3.5 py-2 rounded-lg text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all">
+                            หารตามรายการ
+                        </button>
+                    </div>
+                </div>
+
+                <!-- EQUAL SPLIT MODE -->
+                <div id="bill-equal-view" class="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-6">
+                    <div class="lg:col-span-7 space-y-5">
+                        <div>
+                            <label class="block text-sm font-medium mb-1.5 text-slate-700 dark:text-slate-300">ยอดรวมบิลทั้งหมด (บาท)</label>
+                            <div class="relative">
+                                <span class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-semibold">฿</span>
+                                <input type="number" id="eq-total" value="1250" min="0" oninput="calculateEqualBill()" placeholder="0.00" class="w-full pl-9 pr-4 py-3.5 text-xl font-bold rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium mb-1.5 text-slate-700 dark:text-slate-300">จำนวนคน (คน)</label>
+                                <div class="flex items-center rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 overflow-hidden">
+                                    <button onclick="adjustPeople(-1)" class="px-3.5 py-3 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 font-bold">-</button>
+                                    <input type="number" id="eq-people" value="4" min="1" oninput="calculateEqualBill()" class="w-full text-center font-bold bg-transparent outline-none py-2.5">
+                                    <button onclick="adjustPeople(1)" class="px-3.5 py-3 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 font-bold">+</button>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-medium mb-1.5 text-slate-700 dark:text-slate-300">ทิป / Service (%)</label>
+                                <div class="flex gap-1.5">
+                                    <input type="number" id="eq-tip" value="0" min="0" oninput="calculateEqualBill()" class="w-full px-3.5 py-2.5 font-semibold rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-indigo-500 outline-none">
+                                    <button onclick="setTip(10)" class="px-2.5 py-2 rounded-xl text-xs font-semibold bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100">10%</button>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-medium mb-1.5 text-slate-700 dark:text-slate-300">ภาษี VAT 7%</label>
+                                <button id="eq-vat-btn" onclick="toggleEqualVat()" data-active="false" class="w-full py-2.5 px-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 font-medium text-sm flex items-center justify-between transition">
+                                    <span id="eq-vat-text">ยังไม่รวม VAT</span>
+                                    <span id="eq-vat-badge" class="px-2 py-0.5 text-xs rounded-md bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300">ปิด</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium mb-1.5 text-slate-700 dark:text-slate-300">หมายเหตุ / ชื่อมื้ออาหาร (แสดงตอนคัดลอกส่งแชท)</label>
+                            <input type="text" id="eq-note" value="ค่าอาหารมื้อเย็น 🍽️" class="w-full px-4 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-indigo-500 outline-none text-sm">
+                        </div>
+                    </div>
+
+                    <!-- Summary Card -->
+                    <div class="lg:col-span-5 bg-gradient-to-br from-indigo-600 to-indigo-800 text-white rounded-3xl p-6 flex flex-col justify-between shadow-lg">
+                        <div>
+                            <span class="text-indigo-200 text-xs uppercase tracking-wider font-semibold">ยอดจ่ายสุทธิต่อคน</span>
+                            <div class="mt-2 flex items-baseline gap-1">
+                                <span class="text-2xl font-medium text-indigo-200">฿</span>
+                                <span id="eq-per-person" class="text-4xl sm:text-5xl font-bold tracking-tight">312.50</span>
+                            </div>
+
+                            <div class="mt-6 space-y-2.5 text-sm text-indigo-100 border-t border-indigo-500/50 pt-4">
+                                <div class="flex justify-between">
+                                    <span>ยอดบิลตั้งต้น:</span>
+                                    <span id="eq-sub-display" class="font-medium">฿1,250.00</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span>ทิป / Service Charge:</span>
+                                    <span id="eq-tip-display" class="font-medium">฿0.00</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span>VAT 7%:</span>
+                                    <span id="eq-vat-display" class="font-medium">฿0.00</span>
+                                </div>
+                                <div class="flex justify-between text-base font-bold text-white pt-2 border-t border-indigo-500/50">
+                                    <span>ยอดรวมสุทธิทั้งสิ้น:</span>
+                                    <span id="eq-grand-display">฿1,250.00</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button onclick="copyEqualSummary()" class="mt-6 w-full py-3.5 px-4 bg-white text-indigo-700 hover:bg-indigo-50 font-bold rounded-2xl shadow-md flex items-center justify-center gap-2 transition active:scale-[0.98]">
+                            <i data-lucide="copy" class="w-4 h-4"></i>
+                            <span>คัดลอกสรุปยอดส่งเข้าแชทกลุ่ม</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- ITEMIZED SPLIT MODE -->
+                <div id="bill-itemized-view" class="hidden pt-6 space-y-6">
+                    <!-- Step 1: Add People -->
+                    <div class="bg-slate-50 dark:bg-slate-800/50 p-4 rounded-2xl border border-slate-200/70 dark:border-slate-700/70">
+                        <label class="block text-sm font-semibold mb-2 text-slate-800 dark:text-slate-200">1. รายชื่อสมาชิกในกลุ่ม</label>
+                        <div class="flex flex-wrap gap-2 mb-3" id="itemized-people-list"></div>
+                        <div class="flex gap-2 max-w-md">
+                            <input type="text" id="new-person-name" placeholder="พิมพ์ชื่อเพื่อน เช่น บีม, นนท์..." onkeydown="if(event.key==='Enter') addPerson()" class="flex-1 px-3.5 py-2 text-sm rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 outline-none focus:ring-2 focus:ring-indigo-500">
+                            <button onclick="addPerson()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-xl transition flex items-center gap-1">
+                                <i data-lucide="user-plus" class="w-4 h-4"></i> เพิ่มคน
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Step 2: Add Menu Items -->
+                    <div class="bg-slate-50 dark:bg-slate-800/50 p-4 rounded-2xl border border-slate-200/70 dark:border-slate-700/70">
+                        <label class="block text-sm font-semibold mb-2 text-slate-800 dark:text-slate-200">2. เพิ่มรายการอาหาร / เครื่องดื่ม และเลือกคนหาร</label>
+                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                            <input type="text" id="item-name" placeholder="ชื่อเมนู เช่น ส้มตำปูปลาร้า" class="sm:col-span-5 px-3.5 py-2.5 text-sm rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 outline-none focus:ring-2 focus:ring-indigo-500">
+                            <input type="number" id="item-price" placeholder="ราคา (บาท)" min="0" class="sm:col-span-3 px-3.5 py-2.5 text-sm rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 outline-none focus:ring-2 focus:ring-indigo-500">
+                            <button onclick="addBillItem()" class="sm:col-span-4 py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-xl transition flex items-center justify-center gap-1.5">
+                                <i data-lucide="plus-circle" class="w-4 h-4"></i> เพิ่มรายการนี้
+                            </button>
+                        </div>
+                        <div class="mt-3">
+                            <span class="text-xs text-slate-500 dark:text-slate-400 block mb-1.5">เลือกคนที่กินเมนูนี้ (กดเลือกได้หลายคน):</span>
+                            <div id="item-consumer-checkboxes" class="flex flex-wrap gap-2"></div>
+                        </div>
+
+                        <!-- Added Items List -->
+                        <div id="bill-items-container" class="mt-4 space-y-2"></div>
+                    </div>
+
+                    <!-- Step 3: Extra Charges & Summary -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center bg-indigo-50/70 dark:bg-indigo-950/30 p-5 rounded-2xl border border-indigo-100 dark:border-indigo-900/50">
+                        <div class="space-y-3">
+                            <h3 class="font-bold text-slate-900 dark:text-white">3. สรุปยอดที่แต่ละคนต้องโอน</h3>
+                            <div class="flex flex-wrap gap-4 text-sm">
+                                <label class="inline-flex items-center gap-2 cursor-pointer">
+                                    <input type="checkbox" id="item-vat-check" onchange="renderItemizedSummary()" class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500">
+                                    <span>บวก VAT 7%</span>
+                                </label>
+                                <label class="inline-flex items-center gap-2 cursor-pointer">
+                                    <input type="checkbox" id="item-sc-check" onchange="renderItemizedSummary()" class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500">
+                                    <span>บวก Service Charge 10%</span>
+                                </label>
+                            </div>
+                            <div id="itemized-person-totals" class="space-y-2 pt-2"></div>
+                        </div>
+                        <div class="flex flex-col justify-end h-full">
+                            <button onclick="copyItemizedSummary()" class="w-full py-3.5 px-5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-2xl shadow-md flex items-center justify-center gap-2 transition">
+                                <i data-lucide="copy" class="w-4 h-4"></i>
+                                <span>คัดลอกสรุปยอดแยกรายคน</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- TOOL 2: FOCUS & POMODORO TIMER (ตัวจับเวลาโฟกัส)           -->
+        <!-- ========================================================= -->
+        <section id="panel-focus" class="tool-panel hidden space-y-6">
+            <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-8 shadow-sm border border-slate-200/80 dark:border-slate-800 max-w-2xl mx-auto text-center">
+                <div class="mb-6">
+                    <h2 class="text-xl font-bold text-slate-900 dark:text-white flex items-center justify-center gap-2">
+                        <span class="p-1.5 rounded-lg bg-emerald-100 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400">
+                            <i data-lucide="brain-circuit" class="w-5 h-5"></i>
+                        </span>
+                        ตัวจับเวลาโฟกัส & พักสายตา
+                    </h2>
+                    <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">ตั้งเป้าหมายสั้นๆ แล้วโฟกัสทีละรอบ มีเสียงกระดิ่งแจ้งเตือนเบาๆ เมื่อครบเวลา</p>
+                </div>
+
+                <!-- Preset Mode Buttons -->
+                <div class="inline-flex flex-wrap justify-center gap-2 p-1.5 rounded-2xl bg-slate-100 dark:bg-slate-800 mb-6">
+                    <button onclick="setTimerMode(25, 'โฟกัส 25 นาที')" id="timer-preset-25" class="timer-preset px-4 py-2 rounded-xl text-sm font-semibold bg-white dark:bg-slate-700 text-emerald-600 dark:text-emerald-400 shadow-sm transition">
+                        โฟกัส 25 นาที
+                    </button>
+                    <button onclick="setTimerMode(50, 'อ่านหนังสือยาว 50 นาที')" id="timer-preset-50" class="timer-preset px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 transition">
+                        อ่านยาว 50 นาที
+                    </button>
+                    <button onclick="setTimerMode(5, 'พักเบรกสายตา 5 นาที')" id="timer-preset-5" class="timer-preset px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 transition">
+                        พักเบรก 5 นาที
+                    </button>
+                </div>
+
+                <!-- Current Task Input -->
+                <div class="max-w-md mx-auto mb-6">
+                    <div class="relative">
+                        <i data-lucide="target" class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-emerald-500"></i>
+                        <input type="text" id="focus-task-input" placeholder="เป้าหมายรอบนี้ เช่น อ่านสรุปบทที่ 3, เคลียร์อีเมล..." class="w-full pl-10 pr-4 py-2.5 text-sm rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-emerald-500 outline-none text-center font-medium">
+                    </div>
+                </div>
+
+                <!-- Circular Timer Display -->
+                <div class="relative w-60 h-60 mx-auto my-4 flex items-center justify-center">
+                    <svg class="w-full h-full" viewBox="0 0 120 120">
+                        <circle class="text-slate-100 dark:text-slate-800 stroke-current" stroke-width="7" cx="60" cy="60" r="52" fill="transparent"></circle>
+                        <circle id="timer-progress-ring" class="progress-ring__circle text-emerald-500 stroke-current" stroke-width="7" stroke-linecap="round" cx="60" cy="60" r="52" fill="transparent" stroke-dasharray="326.72" stroke-dashoffset="0"></circle>
+                    </svg>
+                    <div class="absolute inset-0 flex flex-col items-center justify-center">
+                        <span id="timer-mode-badge" class="text-xs font-medium text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/80 px-2.5 py-0.5 rounded-full mb-1">โฟกัส 25 นาที</span>
+                        <span id="timer-display" class="text-5xl font-bold font-mono tracking-tight text-slate-900 dark:text-white">25:00</span>
+                    </div>
+                </div>
+
+                <!-- Controls -->
+                <div class="flex items-center justify-center gap-3 mt-6">
+                    <button id="timer-start-btn" onclick="toggleTimer()" class="px-7 py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-lg shadow-emerald-600/25 flex items-center gap-2 transition active:scale-95">
+                        <i id="timer-start-icon" data-lucide="play" class="w-5 h-5"></i>
+                        <span id="timer-start-text">เริ่มจับเวลา</span>
+                    </button>
+                    <button onclick="resetTimer()" class="p-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition" title="รีเซ็ตเวลา">
+                        <i data-lucide="rotate-ccw" class="w-5 h-5"></i>
+                    </button>
+                    <button onclick="playNotificationChime()" class="p-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition" title="ทดสอบเสียงแจ้งเตือน">
+                        <i data-lucide="volume-2" class="w-5 h-5"></i>
+                    </button>
+                </div>
+
+                <!-- Daily Counter -->
+                <div class="mt-8 pt-5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-center gap-3 text-sm text-slate-600 dark:text-slate-400">
+                    <span>ทำสำเร็จแล้ววันนี้:</span>
+                    <span id="focus-completed-count" class="px-3 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 font-bold">0 รอบ</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- TOOL 3: INSTANT QR CODE GENERATOR (สร้าง QR CODE & พร้อมเพย์) -->
+        <!-- ========================================================= -->
+        <section id="panel-qr" class="tool-panel hidden space-y-6">
+            <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-7 shadow-sm border border-slate-200/80 dark:border-slate-800">
+                <div class="pb-5 border-b border-slate-100 dark:border-slate-800">
+                    <h2 class="text-xl font-bold flex items-center gap-2 text-slate-900 dark:text-white">
+                        <span class="p-1.5 rounded-lg bg-indigo-100 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400">
+                            <i data-lucide="qr-code" class="w-5 h-5"></i>
+                        </span>
+                        ตัวสร้าง QR Code อัจฉริยะ (ลิงก์ / พร้อมเพย์ / Wi-Fi)
+                    </h2>
+                    <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">สร้าง QR Code สแกนใช้งานได้จริงทันที รองรับทั้งเว็บไซต์ ข้อความ รหัส Wi-Fi และ QR พร้อมเพย์รับเงินโอน</p>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 pt-6 items-start">
+                    <!-- Left Controls -->
+                    <div class="lg:col-span-7 space-y-5">
+                        <!-- QR Type Pills -->
+                        <div class="flex flex-wrap gap-2">
+                            <button onclick="setQrType('url')" id="qr-type-url" class="qr-type-btn px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 text-white transition">
+                                ลิงก์ / ข้อความ
+                            </button>
+                            <button onclick="setQrType('promptpay')" id="qr-type-promptpay" class="qr-type-btn px-4 py-2 rounded-xl text-sm font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 transition">
+                                🇹🇭 พร้อมเพย์ (PromptPay)
+                            </button>
+                            <button onclick="setQrType('wifi')" id="qr-type-wifi" class="qr-type-btn px-4 py-2 rounded-xl text-sm font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 transition">
+                                📶 รหัสผ่าน Wi-Fi
+                            </button>
+                        </div>
+
+                        <!-- Input Form: URL / Text -->
+                        <div id="qr-form-url" class="space-y-3">
+                            <label class="block text-sm font-medium text-slate-700 dark:text-slate-300">วางลิงก์ URL หรือพิมพ์ข้อความที่ต้องการ</label>
+                            <textarea id="qr-text-input" rows="3" oninput="generateQR()" placeholder="https://example.com หรือพิมพ์ข้อความใดๆ..." class="w-full p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-indigo-500 outline-none text-sm">https://www.google.com</textarea>
+                        </div>
+
+                        <!-- Input Form: PromptPay -->
+                        <div id="qr-form-promptpay" class="hidden space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium mb-1 text-slate-700 dark:text-slate-300">เบอร์โทรศัพท์ (10 หลัก) หรือ เลขบัตรประชาชน (13 หลัก)</label>
+                                <input type="text" id="pp-id" maxlength="13" oninput="generateQR()" placeholder="เช่น 0812345678" class="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-indigo-500 outline-none font-mono text-base">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium mb-1 text-slate-700 dark:text-slate-300">ระบุจำนวนเงิน (บาท) <span class="text-slate-400 font-normal">- เว้นว่างได้ถ้าให้คนโอนกรอกเอง</span></label>
+                                <input type="number" id="pp-amount" min="0" step="0.01" oninput="generateQR()" placeholder="0.00" class="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-indigo-500 outline-none font-mono text-base">
+                            </div>
+                            <p class="text-xs text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
+                                <i data-lucide="shield-check" class="w-4 h-4 shrink-0"></i>
+                                <span>สร้างรหัส EMVCo มาตรฐานธนาคารแห่งประเทศไทย ประมวลผลในเครื่อง 100% ปลอดภัย</span>
+                            </p>
+                        </div>
+
+                        <!-- Input Form: Wi-Fi -->
+                        <div id="qr-form-wifi" class="hidden space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium mb-1 text-slate-700 dark:text-slate-300">ชื่อเครือข่าย Wi-Fi (SSID)</label>
+                                <input type="text" id="wifi-ssid" oninput="generateQR()" placeholder="เช่น Home_WiFi_5G" class="w-full px-4 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-indigo-500 outline-none text-sm">
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-sm font-medium mb-1 text-slate-700 dark:text-slate-300">รหัสผ่าน Wi-Fi</label>
+                                    <input type="text" id="wifi-pass" oninput="generateQR()" placeholder="รหัสผ่าน" class="w-full px-4 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-indigo-500 outline-none text-sm">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium mb-1 text-slate-700 dark:text-slate-300">ความปลอดภัย</label>
+                                    <select id="wifi-enc" onchange="generateQR()" class="w-full px-4 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-indigo-500 outline-none text-sm">
+                                        <option value="WPA">WPA / WPA2 (ทั่วไป)</option>
+                                        <option value="WEP">WEP</option>
+                                        <option value="nopass">ไม่มีรหัสผ่าน</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Color Customization -->
+                        <div class="flex items-center gap-4 pt-2">
+                            <label class="text-sm font-medium text-slate-700 dark:text-slate-300">สีของ QR Code:</label>
+                            <div class="flex gap-2">
+                                <button onclick="setQrColor('#0f172a')" class="w-7 h-7 rounded-full bg-slate-900 ring-2 ring-offset-2 ring-indigo-500 dark:ring-offset-slate-900"></button>
+                                <button onclick="setQrColor('#4f46e5')" class="w-7 h-7 rounded-full bg-indigo-600 hover:scale-110 transition"></button>
+                                <button onclick="setQrColor('#059669')" class="w-7 h-7 rounded-full bg-emerald-600 hover:scale-110 transition"></button>
+                                <button onclick="setQrColor('#0284c7')" class="w-7 h-7 rounded-full bg-sky-600 hover:scale-110 transition"></button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right Preview & Download -->
+                    <div class="lg:col-span-5 bg-slate-50 dark:bg-slate-800/60 rounded-3xl p-6 border border-slate-200/80 dark:border-slate-700 flex flex-col items-center text-center">
+                        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100">
+                            <div id="qrcode" class="w-48 h-48 flex items-center justify-center"></div>
+                        </div>
+                        <p id="qr-caption" class="text-xs text-slate-500 dark:text-slate-400 mt-3 max-w-xs truncate">https://www.google.com</p>
+
+                        <button onclick="downloadQR()" class="mt-5 w-full py-3 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-2xl shadow-md flex items-center justify-center gap-2 transition active:scale-95">
+                            <i data-lucide="download" class="w-4 h-4"></i>
+                            <span>ดาวน์โหลดรูปภาพ (PNG)</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- TOOL 4: SMART CONVERTER & PERCENTAGE CALC (แปลงหน่วย & ลด%)  -->
+        <!-- ========================================================= -->
+        <section id="panel-calc" class="tool-panel hidden space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+                <!-- Card A: Discount & VAT Quick Calculator -->
+                <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200/80 dark:border-slate-800 space-y-5">
+                    <div>
+                        <h2 class="text-lg font-bold flex items-center gap-2 text-slate-900 dark:text-white">
+                            <span class="p-1.5 rounded-lg bg-amber-100 dark:bg-amber-950 text-amber-600 dark:text-amber-400">
+                                <i data-lucide="tag" class="w-5 h-5"></i>
+                            </span>
+                            คำนวณส่วนลดป้ายเซลล์ & VAT 7%
+                        </h2>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">เช็กราคาสุทธิหลังหักส่วนลด หรือคำนวณราคาก่อน/หลังรวม VAT</p>
+                    </div>
+
+                    <!-- Discount Section -->
+                    <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 space-y-3 border border-slate-200/60 dark:border-slate-700/60">
+                        <span class="text-xs font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">คำนวณส่วนลด (%)</span>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs text-slate-500 dark:text-slate-400 mb-1">ราคาป้าย (บาท)</label>
+                                <input type="number" id="disc-price" value="1990" oninput="calcDiscount()" class="w-full px-3.5 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold outline-none focus:ring-2 focus:ring-amber-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs text-slate-500 dark:text-slate-400 mb-1">ลดกี่เปอร์เซ็นต์ (%)</label>
+                                <input type="number" id="disc-percent" value="30" oninput="calcDiscount()" class="w-full px-3.5 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold outline-none focus:ring-2 focus:ring-amber-500">
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between pt-2 border-t border-slate-200/70 dark:border-slate-700">
+                            <div>
+                                <span class="text-xs text-slate-500 block">ประหยัดไปได้</span>
+                                <span id="disc-saved" class="font-bold text-emerald-600 dark:text-emerald-400">฿597.00</span>
+                            </div>
+                            <div class="text-right">
+                                <span class="text-xs text-slate-500 block">ราคาที่ต้องจ่ายจริง</span>
+                                <span id="disc-final" class="text-xl font-bold text-slate-900 dark:text-white">฿1,393.00</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- VAT Section -->
+                    <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 space-y-3 border border-slate-200/60 dark:border-slate-700/60">
+                        <span class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">คำนวณ VAT 7% (ไป-กลับ)</span>
+                        <div>
+                            <label class="block text-xs text-slate-500 dark:text-slate-400 mb-1">กรอกจำนวนเงิน (บาท)</label>
+                            <input type="number" id="vat-input" value="1000" oninput="calcVatTool()" class="w-full px-3.5 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        <div class="grid grid-cols-2 gap-3 pt-1 text-sm">
+                            <div class="p-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200/60 dark:border-slate-700">
+                                <span class="text-xs text-slate-500 block">ถ้าบวก VAT 7% เพิ่ม:</span>
+                                <span id="vat-added" class="font-bold text-indigo-600 dark:text-indigo-400 text-base">฿1,070.00</span>
+                                <span id="vat-added-diff" class="text-[11px] text-slate-400 block">(VAT ฿70.00)</span>
+                            </div>
+                            <div class="p-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200/60 dark:border-slate-700">
+                                <span class="text-xs text-slate-500 block">ถ้ารวม VAT 7% แล้ว (ถอด VAT):</span>
+                                <span id="vat-excluded" class="font-bold text-emerald-600 dark:text-emerald-400 text-base">฿934.58</span>
+                                <span id="vat-excluded-diff" class="text-[11px] text-slate-400 block">(VAT ฿65.42)</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card B: Real-time Unit Converter -->
+                <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200/80 dark:border-slate-800 space-y-5">
+                    <div>
+                        <h2 class="text-lg font-bold flex items-center gap-2 text-slate-900 dark:text-white">
+                            <span class="p-1.5 rounded-lg bg-emerald-100 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400">
+                                <i data-lucide="arrow-left-right" class="w-5 h-5"></i>
+                            </span>
+                            ตัวแปลงหน่วยทันใจ (พิมพ์ปุ๊บแปลงปั๊บ)
+                        </h2>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">เลือกหมวดหมู่ที่ต้องการ แล้วพิมพ์ตัวเลขฝั่งไหนก็ได้ ระบบแปลงให้อัตโนมัติ</p>
+                    </div>
+
+                    <!-- Category Selector -->
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                        <button onclick="setUnitCategory('length')" id="unit-cat-length" class="unit-cat-btn py-2 px-3 rounded-xl text-xs font-semibold bg-emerald-600 text-white transition">ความยาว</button>
+                        <button onclick="setUnitCategory('weight')" id="unit-cat-weight" class="unit-cat-btn py-2 px-3 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 transition">น้ำหนัก</button>
+                        <button onclick="setUnitCategory('temp')" id="unit-cat-temp" class="unit-cat-btn py-2 px-3 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 transition">อุณหภูมิ</button>
+                        <button onclick="setUnitCategory('data')" id="unit-cat-data" class="unit-cat-btn py-2 px-3 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 transition">ขนาดไฟล์</button>
+                    </div>
+
+                    <!-- Converter Inputs -->
+                    <div class="space-y-4 pt-2">
+                        <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700">
+                            <div class="flex justify-between items-center mb-1.5">
+                                <span class="text-xs text-slate-500">จากหน่วย</span>
+                                <select id="unit-from-select" onchange="convertUnits('from')" class="text-xs font-semibold bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg px-2.5 py-1 outline-none"></select>
+                            </div>
+                            <input type="number" id="unit-from-input" value="1" oninput="convertUnits('from')" class="w-full text-2xl font-bold bg-transparent outline-none text-slate-900 dark:text-white">
+                        </div>
+
+                        <div class="flex justify-center -my-2 relative z-10">
+                            <button onclick="swapUnitSelects()" class="p-2.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white shadow-md transition active:rotate-180" title="สลับหน่วย">
+                                <i data-lucide="arrow-up-down" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+
+                        <div class="p-4 rounded-2xl bg-emerald-50/60 dark:bg-emerald-950/20 border border-emerald-200/70 dark:border-emerald-900/50">
+                            <div class="flex justify-between items-center mb-1.5">
+                                <span class="text-xs text-emerald-700 dark:text-emerald-400 font-medium">เป็นหน่วย</span>
+                                <select id="unit-to-select" onchange="convertUnits('from')" class="text-xs font-semibold bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg px-2.5 py-1 outline-none"></select>
+                            </div>
+                            <input type="number" id="unit-to-input" oninput="convertUnits('to')" class="w-full text-2xl font-bold bg-transparent outline-none text-emerald-700 dark:text-emerald-300">
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-200 dark:border-slate-800 py-5 text-center text-xs text-slate-500 dark:text-slate-400">
+        <p>เครื่องมือช่วยชีวิตประจำวัน • ทำงานบนเบราว์เซอร์ 100% ไม่เก็บข้อมูลส่วนตัวของคุณ</p>
+    </footer>
+
+    <!-- ========================================================= -->
+    <!-- JAVASCRIPT LOGIC                                          -->
+    <!-- ========================================================= -->
+    <script>
+        // Initialize Lucide Icons
+        lucide.createIcons();
+
+        // ---------------------------------------------------------
+        // 0. GLOBAL UI: THEME & TABS & TOAST NOTIFICATIONS
+        // ---------------------------------------------------------
+        function toggleTheme() {
+            const html = document.documentElement;
+            const isDark = html.classList.toggle('dark');
+            document.getElementById('theme-label').textContent = isDark ? 'โหมดสว่าง' : 'โหมดมืด';
+        }
+
+        function switchTab(tabId) {
+            // Hide all panels
+            document.querySelectorAll('.tool-panel').forEach(p => p.classList.add('hidden'));
+            document.getElementById(`panel-${tabId}`).classList.remove('hidden');
+
+            // Reset tab styles
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('tab-active');
+                btn.classList.add('bg-white', 'dark:bg-slate-900', 'text-slate-700', 'dark:text-slate-300', 'border-slate-200', 'dark:border-slate-800');
+            });
+
+            // Activate clicked tab
+            const activeBtn = document.getElementById(`tab-${tabId}`);
+            activeBtn.classList.add('tab-active');
+            activeBtn.classList.remove('bg-white', 'dark:bg-slate-900', 'text-slate-700', 'dark:text-slate-300', 'border-slate-200', 'dark:border-slate-800');
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const bgClass = type === 'success' ? 'bg-slate-900 dark:bg-emerald-600 text-white' : 'bg-rose-600 text-white';
+            toast.className = `${bgClass} px-4 py-3 rounded-2xl shadow-lg text-sm font-medium flex items-center gap-2 transform transition-all duration-300 translate-y-2 opacity-0`;
+            toast.innerHTML = `<i data-lucide="${type === 'success' ? 'check-circle-2' : 'alert-circle'}" class="w-4 h-4 shrink-0"></i><span>${message}</span>`;
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 2600);
+        }
+
+        // Safe Clipboard Copy Function (iFrame friendly)
+        function copyTextToClipboard(text) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast('คัดลอกข้อความลงคลิปบอร์ดแล้ว! พร้อมวางในแชท');
+            } catch (err) {
+                showToast('ไม่สามารถคัดลอกอัตโนมัติได้', 'error');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        function formatTHB(num) {
+            return num.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        // ---------------------------------------------------------
+        // 1. BILL SPLITTER LOGIC
+        // ---------------------------------------------------------
+        let equalVatEnabled = false;
+
+        function setBillMode(mode) {
+            const equalBtn = document.getElementById('bill-mode-equal');
+            const itemBtn = document.getElementById('bill-mode-itemized');
+            const equalView = document.getElementById('bill-equal-view');
+            const itemView = document.getElementById('bill-itemized-view');
+
+            if (mode === 'equal') {
+                equalBtn.className = 'px-3.5 py-2 rounded-lg text-sm font-medium bg-white dark:bg-slate-700 text-indigo-600 dark:text-white shadow-sm transition-all';
+                itemBtn.className = 'px-3.5 py-2 rounded-lg text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all';
+                equalView.classList.remove('hidden');
+                itemView.classList.add('hidden');
+            } else {
+                itemBtn.className = 'px-3.5 py-2 rounded-lg text-sm font-medium bg-white dark:bg-slate-700 text-indigo-600 dark:text-white shadow-sm transition-all';
+                equalBtn.className = 'px-3.5 py-2 rounded-lg text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all';
+                itemView.classList.remove('hidden');
+                equalView.classList.add('hidden');
+                renderItemizedPeople();
+                renderItemizedSummary();
+            }
+        }
+
+        function adjustPeople(delta) {
+            const input = document.getElementById('eq-people');
+            const val = Math.max(1, (parseInt(input.value) || 1) + delta);
+            input.value = val;
+            calculateEqualBill();
+        }
+
+        function setTip(percent) {
+            document.getElementById('eq-tip').value = percent;
+            calculateEqualBill();
+        }
+
+        function toggleEqualVat() {
+            equalVatEnabled = !equalVatEnabled;
+            const btn = document.getElementById('eq-vat-btn');
+            const text = document.getElementById('eq-vat-text');
+            const badge = document.getElementById('eq-vat-badge');
+
+            if (equalVatEnabled) {
+                btn.classList.add('border-indigo-500', 'bg-indigo-50', 'dark:bg-indigo-950/50');
+                text.textContent = 'บวก VAT 7% แล้ว';
+                badge.textContent = 'เปิด';
+                badge.className = 'px-2 py-0.5 text-xs rounded-md bg-indigo-600 text-white';
+            } else {
+                btn.classList.remove('border-indigo-500', 'bg-indigo-50', 'dark:bg-indigo-950/50');
+                text.textContent = 'ยังไม่รวม VAT';
+                badge.textContent = 'ปิด';
+                badge.className = 'px-2 py-0.5 text-xs rounded-md bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300';
+            }
+            calculateEqualBill();
+        }
+
+        function calculateEqualBill() {
+            const total = Math.max(0, parseFloat(document.getElementById('eq-total').value) || 0);
+            const people = Math.max(1, parseInt(document.getElementById('eq-people').value) || 1);
+            const tipPct = Math.max(0, parseFloat(document.getElementById('eq-tip').value) || 0);
+
+            const tipAmount = total * (tipPct / 100);
+            const vatAmount = equalVatEnabled ? (total + tipAmount) * 0.07 : 0;
+            const grandTotal = total + tipAmount + vatAmount;
+            const perPerson = grandTotal / people;
+
+            document.getElementById('eq-per-person').textContent = formatTHB(perPerson);
+            document.getElementById('eq-sub-display').textContent = `฿${formatTHB(total)}`;
+            document.getElementById('eq-tip-display').textContent = `฿${formatTHB(tipAmount)}`;
+            document.getElementById('eq-vat-display').textContent = `฿${formatTHB(vatAmount)}`;
+            document.getElementById('eq-grand-display').textContent = `฿${formatTHB(grandTotal)}`;
+        }
+
+        function copyEqualSummary() {
+            const note = document.getElementById('eq-note').value.trim() || 'สรุปยอดหารค่าใช้จ่าย';
+            const people = document.getElementById('eq-people').value;
+            const grand = document.getElementById('eq-grand-display').textContent;
+            const perPerson = document.getElementById('eq-per-person').textContent;
+
+            const summary = `🧾 ${note}\nยอดรวมทั้งหมด: ${grand}\nจำนวนสมาชิก: ${people} คน\n👉 ตกคนละ: ฿${perPerson} บาท`;
+            copyTextToClipboard(summary);
+        }
+
+        // Itemized Bill State
+        let billPeople = ['ฉัน', 'เพื่อน A', 'เพื่อน B'];
+        let billItems = [
+            { id: 1, name: 'หมูกระทะชุดใหญ่', price: 450, consumers: ['ฉัน', 'เพื่อน A', 'เพื่อน B'] },
+            { id: 2, name: 'ชานมไข่มุก', price: 65, consumers: ['เพื่อน A'] }
+        ];
+
+        function renderItemizedPeople() {
+            const listEl = document.getElementById('itemized-people-list');
+            const checkEl = document.getElementById('item-consumer-checkboxes');
+
+            listEl.innerHTML = billPeople.map((person, idx) => `
+                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-medium shadow-xs">
+                    <span>${person}</span>
+                    ${billPeople.length > 1 ? `<button onclick="removePerson(${idx})" class="text-slate-400 hover:text-rose-500 ml-1">&times;</button>` : ''}
+                </span>
+            `).join('');
+
+            checkEl.innerHTML = billPeople.map(person => `
+                <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium cursor-pointer select-none hover:border-indigo-400">
+                    <input type="checkbox" value="${person}" checked class="consumer-check rounded text-indigo-600 focus:ring-indigo-500">
+                    <span>${person}</span>
+                </label>
+            `).join('');
+
+            renderBillItemsList();
+        }
+
+        function addPerson() {
+            const input = document.getElementById('new-person-name');
+            const name = input.value.trim();
+            if (!name) return;
+            if (billPeople.includes(name)) {
+                showToast('มีชื่อนี้อยู่ในกลุ่มแล้ว', 'error');
+                return;
+            }
+            billPeople.push(name);
+            input.value = '';
+            renderItemizedPeople();
+            renderItemizedSummary();
+        }
+
+        function removePerson(idx) {
+            const removed = billPeople[idx];
+            billPeople.splice(idx, 1);
+            billItems.forEach(item => {
+                item.consumers = item.consumers.filter(c => c !== removed);
+            });
+            renderItemizedPeople();
+            renderItemizedSummary();
+        }
+
+        function addBillItem() {
+            const nameInput = document.getElementById('item-name');
+            const priceInput = document.getElementById('item-price');
+            const name = nameInput.value.trim();
+            const price = parseFloat(priceInput.value);
+            const selected = Array.from(document.querySelectorAll('.consumer-check:checked')).map(cb => cb.value);
+
+            if (!name || isNaN(price) || price <= 0) {
+                showToast('กรุณากรอกชื่อรายการและราคาให้ถูกต้อง', 'error');
+                return;
+            }
+            if (selected.length === 0) {
+                showToast('กรุณาเลือกคนหารอย่างน้อย 1 คน', 'error');
+                return;
+            }
+
+            billItems.push({ id: Date.now(), name, price, consumers: selected });
+            nameInput.value = '';
+            priceInput.value = '';
+            renderBillItemsList();
+            renderItemizedSummary();
+        }
+
+        function removeBillItem(id) {
+            billItems = billItems.filter(i => i.id !== id);
+            renderBillItemsList();
+            renderItemizedSummary();
+        }
+
+        function renderBillItemsList() {
+            const container = document.getElementById('bill-items-container');
+            if (billItems.length === 0) {
+                container.innerHTML = `<p class="text-xs text-slate-400 italic">ยังไม่มีรายการอาหาร เพิ่มรายการด้านบนได้เลย</p>`;
+                return;
+            }
+            container.innerHTML = billItems.map(item => `
+                <div class="flex items-center justify-between p-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-sm">
+                    <div>
+                        <span class="font-semibold text-slate-800 dark:text-white">${item.name}</span>
+                        <span class="text-xs text-slate-500 dark:text-slate-400 block">หาร ${item.consumers.length} คน: ${item.consumers.join(', ')}</span>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <span class="font-bold text-indigo-600 dark:text-indigo-400">฿${formatTHB(item.price)}</span>
+                        <button onclick="removeBillItem(${item.id})" class="text-slate-400 hover:text-rose-500 p-1">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function getItemizedCalculation() {
+            const totals = {};
+            billPeople.forEach(p => totals[p] = 0);
+
+            billItems.forEach(item => {
+                if (item.consumers.length > 0) {
+                    const share = item.price / item.consumers.length;
+                    item.consumers.forEach(person => {
+                        if (totals[person] !== undefined) totals[person] += share;
+                    });
+                }
+            });
+
+            const addVat = document.getElementById('item-vat-check').checked;
+            const addSc = document.getElementById('item-sc-check').checked;
+            let multiplier = 1;
+            if (addSc) multiplier *= 1.10;
+            if (addVat) multiplier *= 1.07;
+
+            Object.keys(totals).forEach(p => {
+                totals[p] = totals[p] * multiplier;
+            });
+
+            return totals;
+        }
+
+        function renderItemizedSummary() {
+            const totals = getItemizedCalculation();
+            const container = document.getElementById('itemized-person-totals');
+            container.innerHTML = Object.entries(totals).map(([person, amount]) => `
+                <div class="flex justify-between items-center py-1.5 px-3 rounded-xl bg-white/80 dark:bg-slate-800/80 text-sm">
+                    <span class="font-medium">${person}</span>
+                    <span class="font-bold text-indigo-700 dark:text-indigo-300">฿${formatTHB(amount)}</span>
+                </div>
+            `).join('');
+        }
+
+        function copyItemizedSummary() {
+            const totals = getItemizedCalculation();
+            let grand = 0;
+            const lines = Object.entries(totals).map(([person, amount]) => {
+                grand += amount;
+                return `• ${person}: ฿${formatTHB(amount)}`;
+            });
+            const text = `🧾 สรุปยอดหารตามรายการ\n${lines.join('\n')}\n------------------\nรวมทั้งหมด: ฿${formatTHB(grand)} บาท`;
+            copyTextToClipboard(text);
+        }
+
+        // ---------------------------------------------------------
+        // 2. FOCUS & POMODORO TIMER LOGIC
+        // ---------------------------------------------------------
+        let timerTotalSeconds = 25 * 60;
+        let timerRemainingSeconds = 25 * 60;
+        let timerInterval = null;
+        let isTimerRunning = false;
+        let completedSessions = 0;
+
+        function setTimerMode(minutes, label) {
+            pauseTimer();
+            timerTotalSeconds = minutes * 60;
+            timerRemainingSeconds = timerTotalSeconds;
+            document.getElementById('timer-mode-badge').textContent = label;
+
+            document.querySelectorAll('.timer-preset').forEach(btn => {
+                btn.className = 'timer-preset px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 transition';
+            });
+            const activePreset = document.getElementById(`timer-preset-${minutes}`);
+            if (activePreset) {
+                activePreset.className = 'timer-preset px-4 py-2 rounded-xl text-sm font-semibold bg-white dark:bg-slate-700 text-emerald-600 dark:text-emerald-400 shadow-sm transition';
+            }
+
+            updateTimerDisplay();
+        }
+
+        function updateTimerDisplay() {
+            const mins = Math.floor(timerRemainingSeconds / 60);
+            const secs = timerRemainingSeconds % 60;
+            document.getElementById('timer-display').textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+
+            // Update SVG circle progress (circumference = 2 * pi * 52 = 326.72)
+            const circumference = 326.72;
+            const progress = timerRemainingSeconds / timerTotalSeconds;
+            const offset = circumference * (1 - progress);
+            document.getElementById('timer-progress-ring').style.strokeDashoffset = offset;
+        }
+
+        function toggleTimer() {
+            if (isTimerRunning) {
+                pauseTimer();
+            } else {
+                startTimer();
+            }
+        }
+
+        function startTimer() {
+            if (timerRemainingSeconds <= 0) {
+                timerRemainingSeconds = timerTotalSeconds;
+            }
+            isTimerRunning = true;
+            document.getElementById('timer-start-text').textContent = 'หยุดชั่วคราว';
+            document.getElementById('timer-start-btn').classList.replace('bg-emerald-600', 'bg-amber-500');
+            document.getElementById('timer-start-btn').classList.replace('hover:bg-emerald-700', 'hover:bg-amber-600');
+
+            timerInterval = setInterval(() => {
+                timerRemainingSeconds--;
+                updateTimerDisplay();
+
+                if (timerRemainingSeconds <= 0) {
+                    pauseTimer();
+                    playNotificationChime();
+                    completedSessions++;
+                    document.getElementById('focus-completed-count').textContent = `${completedSessions} รอบ`;
+                    showToast('🎉 ครบเวลาแล้ว! ยอดเยี่ยมมาก พักสายตาสักครู่');
+                }
+            }, 1000);
+        }
+
+        function pauseTimer() {
+            isTimerRunning = false;
+            clearInterval(timerInterval);
+            document.getElementById('timer-start-text').textContent = 'เริ่มจับเวลา';
+            document.getElementById('timer-start-btn').classList.replace('bg-amber-500', 'bg-emerald-600');
+            document.getElementById('timer-start-btn').classList.replace('hover:bg-amber-600', 'hover:bg-emerald-700');
+        }
+
+        function resetTimer() {
+            pauseTimer();
+            timerRemainingSeconds = timerTotalSeconds;
+            updateTimerDisplay();
+        }
+
+        // Web Audio API pleasant chime (no external MP3 needed)
+        function playNotificationChime() {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+                notes.forEach((freq, index) => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, ctx.currentTime + index * 0.15);
+
+                    gain.gain.setValueAtTime(0.001, ctx.currentTime + index * 0.15);
+                    gain.gain.exponentialRampToValueAtTime(0.18, ctx.currentTime + index * 0.15 + 0.04);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + index * 0.15 + 0.6);
+
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(ctx.currentTime + index * 0.15);
+                    osc.stop(ctx.currentTime + index * 0.15 + 0.65);
+                });
+            } catch (e) {
+                console.warn('Web Audio API not supported or blocked', e);
+            }
+        }
+
+        // ---------------------------------------------------------
+        // 3. QR CODE & THAI PROMPTPAY EMVCO GENERATOR
+        // ---------------------------------------------------------
+        let currentQrType = 'url';
+        let currentQrColor = '#0f172a';
+        let qrInstance = null;
+
+        function setQrType(type) {
+            currentQrType = type;
+            ['url', 'promptpay', 'wifi'].forEach(t => {
+                const btn = document.getElementById(`qr-type-${t}`);
+                const form = document.getElementById(`qr-form-${t}`);
+                if (t === type) {
+                    btn.className = 'qr-type-btn px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 text-white transition';
+                    form.classList.remove('hidden');
+                } else {
+                    btn.className = 'qr-type-btn px-4 py-2 rounded-xl text-sm font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 transition';
+                    form.classList.add('hidden');
+                }
+            });
+            generateQR();
+        }
+
+        function setQrColor(hex) {
+            currentQrColor = hex;
+            generateQR();
+        }
+
+        // CRC16-CCITT (0xFFFF) for PromptPay EMVCo Standard
+        function crc16(data) {
+            let crc = 0xFFFF;
+            for (let i = 0; i < data.length; i++) {
+                let x = ((crc >> 8) ^ data.charCodeAt(i)) & 0xFF;
+                x ^= x >> 4;
+                crc = ((crc << 8) ^ (x << 12) ^ (x << 5) ^ x) & 0xFFFF;
+            }
+            return crc.toString(16).toUpperCase().padStart(4, '0');
+        }
+
+        function formatTLV(tag, value) {
+            const len = value.length.toString().padStart(2, '0');
+            return `${tag}${len}${value}`;
+        }
+
+        function generatePromptPayPayload(target, amount) {
+            const cleanTarget = target.replace(/[^0-9]/g, '');
+            let targetTag = '';
+            let formattedTarget = '';
+
+            if (cleanTarget.length === 10 && cleanTarget.startsWith('0')) {
+                // Mobile phone: 0066 + 9 digits
+                targetTag = '01';
+                formattedTarget = '0066' + cleanTarget.substring(1);
+            } else if (cleanTarget.length === 13) {
+                // National ID
+                targetTag = '02';
+                formattedTarget = cleanTarget;
+            } else {
+                return null;
+            }
+
+            const merchantInfo = formatTLV('00', 'A000000677010111') + formatTLV(targetTag, formattedTarget);
+            let payload = '';
+            payload += formatTLV('00', '01'); // Payload Format Indicator
+            payload += formatTLV('01', amount && parseFloat(amount) > 0 ? '12' : '11'); // Static vs Dynamic
+            payload += formatTLV('29', merchantInfo);
+            payload += formatTLV('53', '764'); // THB Currency Code
+            if (amount && parseFloat(amount) > 0) {
+                payload += formatTLV('54', parseFloat(amount).toFixed(2));
+            }
+            payload += formatTLV('58', 'TH');
+            payload += '6304'; // CRC Tag + Length
+            payload += crc16(payload);
+            return payload;
+        }
+
+        function generateQR() {
+            const container = document.getElementById('qrcode');
+            const caption = document.getElementById('qr-caption');
+            let payload = '';
+            let displayCaption = '';
+
+            if (currentQrType === 'url') {
+                payload = document.getElementById('qr-text-input').value.trim() || 'https://www.google.com';
+                displayCaption = payload;
+            } else if (currentQrType === 'promptpay') {
+                const id = document.getElementById('pp-id').value.trim();
+                const amt = document.getElementById('pp-amount').value.trim();
+                const ppPayload = generatePromptPayPayload(id, amt);
+                if (!ppPayload) {
+                    container.innerHTML = `<div class="text-xs text-slate-400 px-4">กรุณากรอกเบอร์พร้อมเพย์ 10 หลัก หรือเลขบัตรฯ 13 หลัก</div>`;
+                    caption.textContent = 'รอข้อมูลพร้อมเพย์...';
+                    return;
+                }
+                payload = ppPayload;
+                displayCaption = `PromptPay: ${id}` + (amt ? ` (฿${formatTHB(parseFloat(amt))})` : '');
+            } else if (currentQrType === 'wifi') {
+                const ssid = document.getElementById('wifi-ssid').value.trim() || 'MyWiFi';
+                const pass = document.getElementById('wifi-pass').value.trim();
+                const enc = document.getElementById('wifi-enc').value;
+                payload = `WIFI:T:${enc};S:${ssid};P:${pass};;`;
+                displayCaption = `Wi-Fi: ${ssid}`;
+            }
+
+            caption.textContent = displayCaption;
+            container.innerHTML = '';
+            qrInstance = new QRCode(container, {
+                text: payload,
+                width: 192,
+                height: 192,
+                colorDark: currentQrColor,
+                colorLight: '#ffffff',
+                correctLevel: QRCode.CorrectLevel.M
+            });
+        }
+
+        function downloadQR() {
+            const canvas = document.querySelector('#qrcode canvas');
+            const img = document.querySelector('#qrcode img');
+            let dataUrl = '';
+
+            if (canvas) {
+                dataUrl = canvas.toDataURL('image/png');
+            } else if (img && img.src) {
+                dataUrl = img.src;
+            } else {
+                showToast('กรุณากรอกข้อมูลเพื่อสร้าง QR Code ก่อนดาวน์โหลด', 'error');
+                return;
+            }
+
+            const link = document.createElement('a');
+            link.download = `qrcode-${currentQrType}-${Date.now()}.png`;
+            link.href = dataUrl;
+            link.click();
+            showToast('ดาวน์โหลดรูปภาพ QR Code เรียบร้อยแล้ว');
+        }
+
+        // ---------------------------------------------------------
+        // 4. SMART CONVERTER & DISCOUNT / VAT CALCULATOR
+        // ---------------------------------------------------------
+        function calcDiscount() {
+            const price = Math.max(0, parseFloat(document.getElementById('disc-price').value) || 0);
+            const pct = Math.max(0, parseFloat(document.getElementById('disc-percent').value) || 0);
+            const saved = price * (pct / 100);
+            const finalPrice = Math.max(0, price - saved);
+
+            document.getElementById('disc-saved').textContent = `฿${formatTHB(saved)}`;
+            document.getElementById('disc-final').textContent = `฿${formatTHB(finalPrice)}`;
+        }
+
+        function calcVatTool() {
+            const val = Math.max(0, parseFloat(document.getElementById('vat-input').value) || 0);
+            const addedTotal = val * 1.07;
+            const addedVat = addedTotal - val;
+
+            const excludedBase = val / 1.07;
+            const excludedVat = val - excludedBase;
+
+            document.getElementById('vat-added').textContent = `฿${formatTHB(addedTotal)}`;
+            document.getElementById('vat-added-diff').textContent = `(VAT ฿${formatTHB(addedVat)})`;
+            document.getElementById('vat-excluded').textContent = `฿${formatTHB(excludedBase)}`;
+            document.getElementById('vat-excluded-diff').textContent = `(VAT ฿${formatTHB(excludedVat)})`;
+        }
+
+        const unitDefinitions = {
+            length: {
+                units: {
+                    m: { name: 'เมตร (m)', factor: 1 },
+                    km: { name: 'กิโลเมตร (km)', factor: 1000 },
+                    cm: { name: 'เซนติเมตร (cm)', factor: 0.01 },
+                    mm: { name: 'มิลลิเมตร (mm)', factor: 0.001 },
+                    inch: { name: 'นิ้ว (inch)', factor: 0.0254 },
+                    ft: { name: 'ฟุต (ft)', factor: 0.3048 }
+                },
+                defaultFrom: 'km',
+                defaultTo: 'm'
+            },
+            weight: {
+                units: {
+                    kg: { name: 'กิโลกรัม (kg)', factor: 1 },
+                    g: { name: 'กรัม (g)', factor: 0.001 },
+                    mg: { name: 'มิลลิกรัม (mg)', factor: 0.000001 },
+                    lb: { name: 'ปอนด์ (lb)', factor: 0.45359237 },
+                    oz: { name: 'ออนซ์ (oz)', factor: 0.0283495 }
+                },
+                defaultFrom: 'kg',
+                defaultTo: 'g'
+            },
+            temp: {
+                units: {
+                    c: { name: 'เซลเซียส (°C)' },
+                    f: { name: 'ฟาเรนไฮต์ (°F)' },
+                    k: { name: 'เคลวิน (K)' }
+                },
+                defaultFrom: 'c',
+                defaultTo: 'f'
+            },
+            data: {
+                units: {
+                    gb: { name: 'กิกะไบต์ (GB)', factor: 1024 },
+                    mb: { name: 'เมกะไบต์ (MB)', factor: 1 },
+                    tb: { name: 'เทระไบต์ (TB)', factor: 1048576 },
+                    kb: { name: 'กิโลไบต์ (KB)', factor: 1 / 1024 }
+                },
+                defaultFrom: 'gb',
+                defaultTo: 'mb'
+            }
+        };
+
+        let currentUnitCat = 'length';
+
+        function setUnitCategory(cat) {
+            currentUnitCat = cat;
+            document.querySelectorAll('.unit-cat-btn').forEach(btn => {
+                btn.className = 'unit-cat-btn py-2 px-3 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 transition';
+            });
+            document.getElementById(`unit-cat-${cat}`).className = 'unit-cat-btn py-2 px-3 rounded-xl text-xs font-semibold bg-emerald-600 text-white transition';
+
+            const def = unitDefinitions[cat];
+            const fromSel = document.getElementById('unit-from-select');
+            const toSel = document.getElementById('unit-to-select');
+
+            const optionsHtml = Object.entries(def.units).map(([key, obj]) => `<option value="${key}">${obj.name}</option>`).join('');
+            fromSel.innerHTML = optionsHtml;
+            toSel.innerHTML = optionsHtml;
+            fromSel.value = def.defaultFrom;
+            toSel.value = def.defaultTo;
+
+            document.getElementById('unit-from-input').value = 1;
+            convertUnits('from');
+        }
+
+        function swapUnitSelects() {
+            const fromSel = document.getElementById('unit-from-select');
+            const toSel = document.getElementById('unit-to-select');
+            const temp = fromSel.value;
+            fromSel.value = toSel.value;
+            toSel.value = temp;
+            convertUnits('from');
+        }
+
+        function convertTemperature(val, from, to) {
+            if (from === to) return val;
+            let celsius = val;
+            if (from === 'f') celsius = (val - 32) * (5 / 9);
+            else if (from === 'k') celsius = val - 273.15;
+
+            if (to === 'c') return celsius;
+            if (to === 'f') return (celsius * 9 / 5) + 32;
+            if (to === 'k') return celsius + 273.15;
+            return val;
+        }
+
+        function convertUnits(direction) {
+            const fromUnit = document.getElementById('unit-from-select').value;
+            const toUnit = document.getElementById('unit-to-select').value;
+            const fromInput = document.getElementById('unit-from-input');
+            const toInput = document.getElementById('unit-to-input');
+
+            const sourceVal = parseFloat(direction === 'from' ? fromInput.value : toInput.value);
+            if (isNaN(sourceVal)) {
+                if (direction === 'from') toInput.value = '';
+                else fromInput.value = '';
+                return;
+            }
+
+            let result = 0;
+            const u1 = direction === 'from' ? fromUnit : toUnit;
+            const u2 = direction === 'from' ? toUnit : fromUnit;
+
+            if (currentUnitCat === 'temp') {
+                result = convertTemperature(sourceVal, u1, u2);
+            } else {
+                const units = unitDefinitions[currentUnitCat].units;
+                const baseVal = sourceVal * units[u1].factor;
+                result = baseVal / units[u2].factor;
+            }
+
+            const formatted = Number.isInteger(result) ? result : parseFloat(result.toFixed(6));
+            if (direction === 'from') toInput.value = formatted;
+            else fromInput.value = formatted;
+        }
+
+        // Initialize all modules on page load
+        window.onload = function() {
+            calculateEqualBill();
+            updateTimerDisplay();
+            generateQR();
+            calcDiscount();
+            calcVatTool();
+            setUnitCategory('length');
+        };
+    </script>
+</body>
+</html>
